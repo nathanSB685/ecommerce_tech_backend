@@ -1,6 +1,5 @@
 package br.com.nathan.ecommerce_tech_java.models;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 @Embeddable

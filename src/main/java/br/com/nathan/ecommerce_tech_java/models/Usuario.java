@@ -2,7 +2,10 @@ package br.com.nathan.ecommerce_tech_java.models;
 
 import jakarta.persistence.*;
 import org.hibernate.validator.constraints.br.CPF;
+
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "usuarios")
@@ -29,13 +32,14 @@ public class Usuario {
     @Column(nullable = false)
     private String senha; // senha hasheada
 
-    @Embedded
-    private Endereco endereco;
+    // Endereço agora é uma entidade própria (EnderecoEntrega), porque um usuário
+    // pode ter vários e o endereço só é pedido no checkout, não no cadastro
+    @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<EnderecoEntrega> enderecos = new ArrayList<>();
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime dataCriacao;
 
-    // Antes de salvar no banco, o Spring Boot preenche a data automaticamente
     @PrePersist
     protected void onCreate() {
         this.dataCriacao = LocalDateTime.now();
@@ -60,10 +64,9 @@ public class Usuario {
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
 
-    public Endereco getEndereco() { return endereco; }
-    public void setEndereco(Endereco endereco) { this.endereco = endereco; }
+    public List<EnderecoEntrega> getEnderecos() { return enderecos; }
+    public void setEnderecos(List<EnderecoEntrega> enderecos) { this.enderecos = enderecos; }
 
     public LocalDateTime getDataCriacao() { return dataCriacao; }
     public void setDataCriacao(LocalDateTime dataCriacao) { this.dataCriacao = dataCriacao; }
 }
-

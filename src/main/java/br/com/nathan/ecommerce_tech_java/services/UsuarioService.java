@@ -1,19 +1,18 @@
 package br.com.nathan.ecommerce_tech_java.services;
 
 import br.com.nathan.ecommerce_tech_java.dtos.UsuarioRegistroDTO;
-import br.com.nathan.ecommerce_tech_java.models.Endereco;
+import br.com.nathan.ecommerce_tech_java.exceptions.ConflitoException;
+import br.com.nathan.ecommerce_tech_java.exceptions.RecursoNaoEncontradoException;
 import br.com.nathan.ecommerce_tech_java.models.Usuario;
 import br.com.nathan.ecommerce_tech_java.repositories.UsuarioRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Service
 public class UsuarioService {
 
-    // O modificador final é obrigatório para o @RequiredArgsConstructor funcionar
     private final UsuarioRepository repository;
-
     private final PasswordEncoder passwordEncoder;
 
     public UsuarioService(UsuarioRepository repository, PasswordEncoder passwordEncoder) {
@@ -25,10 +24,10 @@ public class UsuarioService {
     public Usuario cadastrarUsuario(UsuarioRegistroDTO dto) {
 
         if (repository.existsByCpf(dto.cpf())) {
-            throw new IllegalArgumentException("Este CPF já está cadastrado no sistema.");
+            throw new ConflitoException("Este CPF já está cadastrado no sistema.");
         }
         if (repository.existsByEmail(dto.email())) {
-            throw new IllegalArgumentException("Este e-mail já está em uso.");
+            throw new ConflitoException("Este e-mail já está em uso.");
         }
 
         Usuario novoUsuario = new Usuario();
@@ -36,9 +35,21 @@ public class UsuarioService {
         novoUsuario.setCpf(dto.cpf());
         novoUsuario.setEmail(dto.email());
         novoUsuario.setCelular(dto.celular());
-
         novoUsuario.setSenha(passwordEncoder.encode(dto.senha()));
 
         return repository.save(novoUsuario);
+    }
+
+    public Usuario buscarPorId(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado: " + id));
+    }
+
+    @Transactional
+    public void deletar(Long id) {
+        if (!repository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Usuário não encontrado: " + id);
+        }
+        repository.deleteById(id);
     }
 }
