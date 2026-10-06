@@ -1,37 +1,35 @@
 package br.com.nathan.ecommerce_tech_java.models;
 
-import jakarta.persistence.Embeddable;
+import jakarta.persistence.*;
 
-@Embeddable
+@Entity
+@Table(name = "enderecos_entrega")
 public class EnderecoEntrega {
 
-    private String logradouro;
-    private String complemento;
-    private String numero;
-    private String bairro;
-    private String cidade;
-    private String estado;
-    private String cep;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    // Getters Setters
-    public String getLogradouro() { return logradouro; }
-    public void setLogradouro(String logradouro) { this.logradouro = logradouro; }
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "usuario_id", nullable = false)
+    private Usuario usuario;
 
-    public String getComplemento() { return complemento; }
-    public void setComplemento(String complemento) { this.complemento = complemento; }
+    @Embedded
+    private Endereco endereco;
 
-    public String getNumero() { return numero; }
-    public void setNumero(String numero) { this.numero = numero; }
+    // Endereço usado por padrão no checkout, quando o usuário tem mais de um cadastrado
+    @Column(nullable = false)
+    private boolean principal = false;
 
-    public String getBairro() { return bairro; }
-    public void setBairro(String bairro) { this.bairro = bairro; }
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public String getCidade() { return cidade; }
-    public void setCidade(String cidade) { this.cidade = cidade; }
+    public Usuario getUsuario() { return usuario; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
 
-    public String getEstado() { return estado; }
-    public void setEstado(String estado) { this.estado = estado; }
+    public Endereco getEndereco() { return endereco; }
+    public void setEndereco(Endereco endereco) { this.endereco = endereco; }
 
-    public String getCep() { return cep; }
-    public void setCep(String cep) { this.cep = cep; }
+    public boolean isPrincipal() { return principal; }
+    public void setPrincipal(boolean principal) { this.principal = principal; }
 }

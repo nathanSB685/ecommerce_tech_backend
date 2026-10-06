@@ -32,8 +32,10 @@ public class Usuario {
     @Column(nullable = false)
     private String senha; // senha hasheada
 
-    // Endereço agora é uma entidade própria (EnderecoEntrega), porque um usuário
-    // pode ter vários e o endereço só é pedido no checkout, não no cadastro
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Role role = Role.CLIENTE; // todo cadastro público nasce como CLIENTE; ADMIN é promovido manualmente
+
     @OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<EnderecoEntrega> enderecos = new ArrayList<>();
 
@@ -63,6 +65,9 @@ public class Usuario {
 
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
+
+    public Role getRole() { return role; }
+    public void setRole(Role role) { this.role = role; }
 
     public List<EnderecoEntrega> getEnderecos() { return enderecos; }
     public void setEnderecos(List<EnderecoEntrega> enderecos) { this.enderecos = enderecos; }

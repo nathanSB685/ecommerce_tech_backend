@@ -3,51 +3,65 @@ package br.com.nathan.ecommerce_tech_java.config;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import java.io.IOException;
 
 @Configuration
 public class SecurityConfig {
 
+    private final JwtAuthFilter jwtAuthFilter;
+
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter) {
+        this.jwtAuthFilter = jwtAuthFilter;
+    }
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
+    // Necessário para o AuthController chamar authenticationManager.authenticate(...)
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
+        return config.getAuthenticationManager();
+    }
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                // API REST stateless (sem sessão nem cookies), então CSRF não se aplica
                 .csrf(AbstractHttpConfigurer::disable)
-                // Usa o CorsConfig existente; sem isso o preflight pode ser barrado pela segurança
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                // Sem tela de login nem popup de Basic Auth: a autenticação será via JWT
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll() // preflight do CORS
-                        .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll() // cadastro
-                        // .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll() // liberar na etapa do JWT
-                        .requestMatchers(HttpMethod.GET, "/api/produtos/**").permitAll() // catálogo público
-                        .requestMatchers("/api/produtos/**").hasRole("ADMIN") // criar/editar/apagar
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/produtos/**").permitAll()
+                        .requestMatchers("/api/produtos/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
-                // Erros de segurança em JSON, em vez de corpo vazio
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((request, response, e) ->
                                 escreverErro(response, 401, "Não autenticado. Faça login para continuar."))
                         .accessDeniedHandler((request, response, e) ->
                                 escreverErro(response, 403, "Você não tem permissão para acessar este recurso."))
-                );
+                )
+                // Nosso filtro roda antes do filtro padrão de usuário/senha do Spring Security
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+
         return http.build();
     }
 

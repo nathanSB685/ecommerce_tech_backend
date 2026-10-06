@@ -4,12 +4,14 @@ import br.com.nathan.ecommerce_tech_java.models.Usuario;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Optional;
+
 @Repository
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
-    // O Spring cria o "SELECT * FROM usuarios WHERE cpf = ?" automaticamente!
     boolean existsByCpf(String cpf);
-
-    // O mesmo vale para o e-mail
     boolean existsByEmail(String email);
+
+    // Usado pelo login (UsuarioDetailsServiceImpl) para buscar o usuário pelo e-mail
+    Optional<Usuario> findByEmail(String email);
 }
