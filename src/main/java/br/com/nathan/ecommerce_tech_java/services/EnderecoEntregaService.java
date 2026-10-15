@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+// Todos os métodos recebem o e-mail do usuário AUTENTICADO (vindo do token),
+// nunca um id vindo da URL. Assim ninguém consegue mexer nos dados de outro usuário.
 @Service
 public class EnderecoEntregaService {
 
@@ -24,9 +26,9 @@ public class EnderecoEntregaService {
     }
 
     @Transactional
-    public EnderecoEntrega cadastrar(Long usuarioId, EnderecoEntregaRegistroDTO dto) {
-        Usuario usuario = usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado: " + usuarioId));
+    public EnderecoEntrega cadastrar(String emailUsuario, EnderecoEntregaRegistroDTO dto) {
+        Usuario usuario = buscarUsuario(emailUsuario);
+        Long usuarioId = usuario.getId();
 
         boolean primeiroEndereco = repository.findByUsuarioId(usuarioId).isEmpty();
         boolean serahPrincipal = dto.principal() || primeiroEndereco; // o primeiro endereço sempre é o principal
@@ -43,14 +45,16 @@ public class EnderecoEntregaService {
         return repository.save(novo);
     }
 
-    public List<EnderecoEntrega> listarPorUsuario(Long usuarioId) {
-        return repository.findByUsuarioId(usuarioId);
+    public List<EnderecoEntrega> listar(String emailUsuario) {
+        return repository.findByUsuarioId(buscarUsuario(emailUsuario).getId());
     }
 
     @Transactional
-    public void deletar(Long usuarioId, Long enderecoId) {
-        // Busca filtrando pelo dono: se o endereço existir mas for de outro usuário,
-        // trata como "não encontrado" em vez de vazar essa informação
+    public void deletar(String emailUsuario, Long enderecoId) {
+        Long usuarioId = buscarUsuario(emailUsuario).getId();
+
+        // Filtra pelo dono: se o endereço existir mas for de outro usuário,
+        // responde "não encontrado" em vez de revelar que ele existe
         EnderecoEntrega endereco = repository.findByIdAndUsuarioId(enderecoId, usuarioId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Endereço não encontrado: " + enderecoId));
 
@@ -64,6 +68,11 @@ public class EnderecoEntregaService {
                         repository.save(outro);
                     });
         }
+    }
+
+    private Usuario buscarUsuario(String email) {
+        return usuarioRepository.findByEmail(email)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
     }
 
     private void desmarcarPrincipalAtual(Long usuarioId) {

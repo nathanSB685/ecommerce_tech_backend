@@ -1,6 +1,7 @@
 package br.com.nathan.ecommerce_tech_java.controllers;
 
 import br.com.nathan.ecommerce_tech_java.dtos.UsuarioRegistroDTO;
+import br.com.nathan.ecommerce_tech_java.dtos.UsuarioRespostaDTO;
 import br.com.nathan.ecommerce_tech_java.models.Usuario;
 import br.com.nathan.ecommerce_tech_java.services.UsuarioService;
 
@@ -21,10 +22,19 @@ public class UsuarioController {
     }
 
     @PostMapping
-    public ResponseEntity<Usuario> registrar(@RequestBody @Valid UsuarioRegistroDTO dto) {
-
+    public ResponseEntity<UsuarioRespostaDTO> registrar(@RequestBody @Valid UsuarioRegistroDTO dto) {
         Usuario usuarioCriado = service.cadastrarUsuario(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(UsuarioRespostaDTO.from(usuarioCriado));
+    }
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioCriado);
+    @GetMapping("/{id}")
+    public UsuarioRespostaDTO buscarPorId(@PathVariable Long id) {
+        return UsuarioRespostaDTO.from(service.buscarPorId(id));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deletar(@PathVariable Long id) {
+        service.deletar(id);
+        return ResponseEntity.noContent().build();
     }
 }
