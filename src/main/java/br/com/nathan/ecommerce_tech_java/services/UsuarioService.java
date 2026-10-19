@@ -40,6 +40,18 @@ public class UsuarioService {
         return repository.save(novoUsuario);
     }
 
+    // Usado pelas rotas "me": o e-mail vem do token, nunca da URL
+    public Usuario buscarPorEmail(String email) {
+        return repository.findByEmail(email)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado"));
+    }
+
+    @Transactional
+    public void deletarPorEmail(String email) {
+        repository.delete(buscarPorEmail(email));
+    }
+
+    // Usado apenas pelas rotas de ADMIN
     public Usuario buscarPorId(Long id) {
         return repository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado: " + id));

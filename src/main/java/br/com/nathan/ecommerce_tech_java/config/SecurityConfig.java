@@ -30,7 +30,6 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // Necessário para o AuthController chamar authenticationManager.authenticate(...)
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
@@ -47,10 +46,13 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/produtos/**").permitAll()
-                        .requestMatchers("/api/produtos/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()      // cadastro
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()    // login
+                        .requestMatchers(HttpMethod.GET, "/api/produtos/**").permitAll()    // catálogo público
+                        .requestMatchers("/api/produtos/**").hasRole("ADMIN")               // gerir produtos
+                        // A ORDEM IMPORTA: "me" (e endereços do próprio usuário) vem antes da regra de ADMIN
+                        .requestMatchers("/api/usuarios/me/**").authenticated()
+                        .requestMatchers("/api/usuarios/**").hasRole("ADMIN")               // acesso por id: só ADMIN
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
@@ -59,7 +61,6 @@ public class SecurityConfig {
                         .accessDeniedHandler((request, response, e) ->
                                 escreverErro(response, 403, "Você não tem permissão para acessar este recurso."))
                 )
-                // Nosso filtro roda antes do filtro padrão de usuário/senha do Spring Security
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
