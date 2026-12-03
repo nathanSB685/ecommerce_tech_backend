@@ -18,21 +18,10 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     List<Pedido> findByUsuarioIdOrderByDataCriacaoDesc(Long usuarioId);
 
-    @Query("""
-        SELECT p FROM Pedido p
-        LEFT JOIN FETCH p.itens i
-        LEFT JOIN FETCH i.produto
-        WHERE p.id = :id
-        """)
+    @Query("SELECT p FROM Pedido p LEFT JOIN FETCH p.itens i LEFT JOIN FETCH i.produto WHERE p.id = :id")
     Optional<Pedido> findByIdWithItensAndProdutos(Long id);
 
-    @Query("""
-        SELECT p FROM Pedido p
-        LEFT JOIN FETCH p.itens i
-        LEFT JOIN FETCH i.produto
-        WHERE p.usuario.id = :usuarioId
-        ORDER BY p.dataCriacao DESC
-        """)
+    @Query("SELECT p FROM Pedido p LEFT JOIN FETCH p.itens i LEFT JOIN FETCH i.produto WHERE p.usuario.id = :usuarioId ORDER BY p.dataCriacao DESC")
     List<Pedido> findByUsuarioIdWithItensAndProdutos(Long usuarioId);
 
     List<Pedido> findByStatus(StatusPedido status);

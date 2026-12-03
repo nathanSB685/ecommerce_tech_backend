@@ -13,14 +13,10 @@ public interface CarrinhoRepository extends JpaRepository<Carrinho, Long> {
 
     Optional<Carrinho> findByUsuarioId(Long usuarioId);
 
+    @Query("SELECT c FROM Carrinho c LEFT JOIN FETCH c.itens WHERE c.usuario.id = :usuarioId")
     Optional<Carrinho> findByUsuarioIdWithItens(Long usuarioId);
 
-    @Query("""
-        SELECT c FROM Carrinho c
-        LEFT JOIN FETCH c.itens i
-        LEFT JOIN FETCH i.produto p
-        WHERE c.usuario.id = :usuarioId
-        """)
+    @Query("SELECT c FROM Carrinho c LEFT JOIN FETCH c.itens i LEFT JOIN FETCH i.produto p WHERE c.usuario.id = :usuarioId")
     Optional<Carrinho> findByUsuarioIdWithItensAndProdutos(Long usuarioId);
 
     boolean existsByUsuarioId(Long usuarioId);
