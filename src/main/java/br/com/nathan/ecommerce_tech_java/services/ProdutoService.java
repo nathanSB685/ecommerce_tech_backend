@@ -3,11 +3,15 @@ package br.com.nathan.ecommerce_tech_java.services;
 import br.com.nathan.ecommerce_tech_java.dtos.ProdutoRegistroDTO;
 import br.com.nathan.ecommerce_tech_java.exceptions.RecursoNaoEncontradoException;
 import br.com.nathan.ecommerce_tech_java.models.Produto;
+import br.com.nathan.ecommerce_tech_java.models.CategoriaProduto;
 import br.com.nathan.ecommerce_tech_java.repositories.ProdutoRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.Optional;
 
 @Service
 public class ProdutoService {
@@ -29,6 +33,18 @@ public class ProdutoService {
     // o cliente passa page/size/sort, ex: GET /api/produtos?page=0&size=20&sort=nome
     public Page<Produto> listarTodos(Pageable pageable) {
         return repository.findAll(pageable);
+    }
+
+    // Busca com filtros opcionais (todos os parâmetros são opcionais)
+    public Page<Produto> listarComFiltros(
+            Optional<CategoriaProduto> categoria,
+            Optional<String> nome,
+            Optional<String> marca,
+            Optional<BigDecimal> precoMin,
+            Optional<BigDecimal> precoMax,
+            Optional<Boolean> apenasComEstoque,
+            Pageable pageable) {
+        return repository.findWithFilters(categoria, nome, marca, precoMin, precoMax, apenasComEstoque, pageable);
     }
 
     public Produto buscarPorId(Long id) {

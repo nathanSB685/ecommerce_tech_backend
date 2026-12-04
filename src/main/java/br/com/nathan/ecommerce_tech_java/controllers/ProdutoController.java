@@ -2,6 +2,7 @@ package br.com.nathan.ecommerce_tech_java.controllers;
 
 import br.com.nathan.ecommerce_tech_java.dtos.ProdutoRegistroDTO;
 import br.com.nathan.ecommerce_tech_java.models.Produto;
+import br.com.nathan.ecommerce_tech_java.models.CategoriaProduto;
 import br.com.nathan.ecommerce_tech_java.services.ProdutoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -18,6 +19,9 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("api/produtos")
@@ -46,16 +50,55 @@ public class ProdutoController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar produtos (público)",
-            description = "Retorna lista paginada de produtos. Suporta parâmetros: page, size, sort (ex: ?page=0&size=20&sort=nome,asc)")
+    @Operation(summary = "Listar produtos com filtros (público)",
+            description = """
+                    Retorna lista paginada de produtos com filtros opcionais.
+
+                    **Parâmetros de filtro (todos opcionais):**
+                    - `categoria`: PERIFERICOS, COMPONENTES, NOTEBOOKS, MONITORES, ACESSORIOS, OUTROS
+                    - `nome`: busca parcial, case-insensitive (ex: "mouse")
+                    - `marca`: busca parcial, case-insensitive (ex: "logitech")
+                    - `precoMin`: preço mínimo (ex: 100.00)
+                    - `precoMax`: preço máximo (ex: 500.00)
+                    - `apenasComEstoque`: true/false (padrão: false)
+
+                    **Paginação:**
+                    - `page`: página (0-based, padrão: 0)
+                    - `size`: itens por página (padrão: 20)
+                    - `sort`: ordenação (padrão: nome,asc)
+
+                    **Exemplos:**
+                    - `GET /api/produtos?categoria=PERIFERICOS&precoMax=300`
+                    - `GET /api/produtos?nome=teclado&apenasComEstoque=true&page=0&size=10`
+                    - `GET /api/produtos?precoMin=100&precoMax=1000&sort=preco,desc`
+                    """)
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Lista paginada de produtos",
                     content = @Content(schema = @Schema(implementation = Page.class)))
     })
     public Page<Produto> listarTodos(
+            @Parameter(description = "Filtrar por categoria: PERIFERICOS, COMPONENTES, NOTEBOOKS, MONITORES, ACESSORIOS, OUTROS")
+            @RequestParam(required = false) CategoriaProduto categoria,
+            @Parameter(description = "Busca parcial no nome do produto (case-insensitive)")
+            @RequestParam(required = false) String nome,
+            @Parameter(description = "Busca parcial na marca (case-insensitive)")
+            @RequestParam(required = false) String marca,
+            @Parameter(description = "Preço mínimo (ex: 100.00)")
+            @RequestParam(required = false) BigDecimal precoMin,
+            @Parameter(description = "Preço máximo (ex: 500.00)")
+            @RequestParam(required = false) BigDecimal precoMax,
+            @Parameter(description = "Apenas produtos com estoque > 0 (padrão: false)")
+            @RequestParam(required = false, defaultValue = "false") Boolean apenasComEstoque,
             @Parameter(description = "Parâmetros de paginação: page (0-based), size, sort")
             @PageableDefault(size = 20, sort = "nome") Pageable pageable) {
-        return service.listarTodos(pageable);
+        return service.listarComFiltros(
+                Optional.ofNullable(categoria),
+                Optional.ofNullable(nome),
+                Optional.ofNullable(marca),
+                Optional.ofNullable(precoMin),
+                Optional.ofNullable(precoMax),
+                Optional.ofNullable(apenasComEstoque),
+                pageable);
     }
 
     @GetMapping("/{id}")
